@@ -27,11 +27,10 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 
 [tool.flet]
-desktop_flavor = "light"    # Change to "full" to use flet-audio and flet-video
-org = "com.mycompany"
-product = "quickcapture"
-company = "Flet"
-copyright = "Copyright (C) 2023-2026 by Flet"
+org = "io.github.shaikxowais"     # lowercase, letters and digits only
+product = "QuickCapture"
+company = "OG Software Solutions Pvt Ltd"
+copyright = "Copyright (C) 2026 by OG Software Solutions Pvt Ltd"
 
 # src/assets/icon.png is the icon for every platform. Keep it transparent and
 # filling the whole canvas: web, Windows and Linux show it as-is, and Flet

@@ -83,7 +83,7 @@ class HomeView:
                     bgcolor=theme.ACCENT, alignment=ft.Alignment.CENTER,
                     tooltip="Record voice note",
                     on_click=lambda e: self.on_voice(),
-                    content=ft.Icon(ft.Icons.MIC, color="#FFFFFF", size=28),
+                    content=ft.Icon(ft.Icons.MIC, color=theme.ON_ACCENT, size=28),
                 ),
             ],
         )

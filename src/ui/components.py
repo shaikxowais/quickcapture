@@ -39,7 +39,7 @@ def preview(body: str) -> str:
 
 def tag_chip(label: str, selected: bool, on_click) -> ft.Container:
     return ft.Container(
-        content=ft.Text(label, size=14, color="#FFFFFF" if selected else theme.INK),
+        content=ft.Text(label, size=14, color=theme.ON_ACCENT if selected else theme.INK),
         height=40,
         padding=ft.Padding.symmetric(horizontal=16),
         alignment=ft.Alignment.CENTER,
@@ -65,7 +65,7 @@ def note_card(note, on_click, on_long_press) -> ft.Container:
             controls=[
                 ft.Text(note.title or "Untitled", size=15, weight=ft.FontWeight.BOLD,
                         color=theme.INK, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
-                ft.Text(preview(note.body), size=13, color="#3A404A", max_lines=3,
+                ft.Text(preview(note.body), size=13, color=theme.NOTE_TEXT, max_lines=3,
                         overflow=ft.TextOverflow.ELLIPSIS),
             ],
         ),

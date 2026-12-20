@@ -6,7 +6,7 @@ from pathlib import Path
 
 from models import ChecklistItem, Note
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 SEP = "\x1f"  # separator for group_concat of tag names
 
 
@@ -72,6 +72,23 @@ class NoteRepo:
                 "ALTER TABLE notes ADD COLUMN remind_at INTEGER; PRAGMA user_version = 2;"
             )
             self.conn.commit()
+        if version < 3:
+            self.conn.executescript(
+                "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);"
+                "PRAGMA user_version = 3;"
+            )
+            self.conn.commit()
+
+    # ---------- settings ----------
+    def get_setting(self, key: str, default: str | None = None) -> str | None:
+        row = self.conn.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+        return row["value"] if row else default
+
+    def set_setting(self, key: str, value: str) -> None:
+        self.conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, value))
+        self.conn.commit()
 
     # ---------- create / read ----------
     def create_note(self, title="", body="", color="default", tags=None) -> Note:
@@ -176,6 +193,18 @@ class NoteRepo:
     def delete_forever(self, note_id: int) -> None:
         self.conn.execute("DELETE FROM notes WHERE id=?", (note_id,))
         self.conn.commit()
+
+    def purge_trash(self, older_than_days: int = 30) -> int:
+        """Permanently delete notes that have been in the trash for too long."""
+        cutoff = _now() - older_than_days * 86_400_000
+        cur = self.conn.execute(
+            "DELETE FROM notes WHERE deleted_at IS NOT NULL AND deleted_at < ?", (cutoff,))
+        self.conn.commit()
+        return cur.rowcount
+
+    def trash_count(self) -> int:
+        return self.conn.execute(
+            "SELECT COUNT(*) FROM notes WHERE deleted_at IS NOT NULL").fetchone()[0]
 
     def empty_trash(self) -> None:
         self.conn.execute("DELETE FROM notes WHERE deleted_at IS NOT NULL")
