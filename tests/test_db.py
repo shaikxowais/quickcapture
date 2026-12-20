@@ -60,3 +60,32 @@ def test_trash_restore_delete(repo):
     repo.trash_note(n.id)
     repo.empty_trash()
     assert repo.get_note(n.id) is None
+
+
+def test_reminder_set_and_clear(repo):
+    n = repo.create_note("Call")
+    assert repo.set_reminder(n.id, 1_900_000_000_000).remind_at == 1_900_000_000_000
+    assert repo.set_reminder(n.id, None).remind_at is None
+
+
+def test_migration_v1_to_v2(tmp_path):
+    import sqlite3
+    path = tmp_path / "old.db"
+    conn = sqlite3.connect(path)
+    conn.executescript(
+        "CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL DEFAULT '',"
+        " body TEXT NOT NULL DEFAULT '', color TEXT NOT NULL DEFAULT 'default', pinned INTEGER NOT NULL DEFAULT 0,"
+        " created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER);"
+        "CREATE TABLE tags (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE);"
+        "CREATE TABLE note_tags (note_id INTEGER NOT NULL, tag_id INTEGER NOT NULL, PRIMARY KEY (note_id, tag_id));"
+        "CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, note_id INTEGER NOT NULL, text TEXT NOT NULL,"
+        " done INTEGER NOT NULL DEFAULT 0, position INTEGER NOT NULL);"
+        "INSERT INTO notes (title, created_at, updated_at) VALUES ('old note', 1, 1);"
+        "PRAGMA user_version = 1;"
+    )
+    conn.commit()
+    conn.close()
+    r = NoteRepo(path)
+    note = r.list_notes()[0]
+    assert note.title == "old note" and note.remind_at is None
+    r.close()

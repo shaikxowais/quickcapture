@@ -6,7 +6,7 @@ from pathlib import Path
 
 from models import ChecklistItem, Note
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 SEP = "\x1f"  # separator for group_concat of tag names
 
 
@@ -65,6 +65,11 @@ class NoteRepo:
                 CREATE INDEX idx_items_note ON items(note_id, position);
                 PRAGMA user_version = 1;
                 """
+            )
+            self.conn.commit()
+        if version < 2:
+            self.conn.executescript(
+                "ALTER TABLE notes ADD COLUMN remind_at INTEGER; PRAGMA user_version = 2;"
             )
             self.conn.commit()
 
@@ -154,6 +159,11 @@ class NoteRepo:
         self.conn.commit()
         return self.get_note(note_id)
 
+    def set_reminder(self, note_id: int, when_ms: int | None) -> Note | None:
+        self.conn.execute("UPDATE notes SET remind_at=? WHERE id=?", (when_ms, note_id))
+        self.conn.commit()
+        return self.get_note(note_id)
+
     # ---------- trash ----------
     def trash_note(self, note_id: int) -> None:
         self.conn.execute("UPDATE notes SET deleted_at=? WHERE id=?", (_now(), note_id))
@@ -204,5 +214,6 @@ class NoteRepo:
         return Note(
             id=row["id"], title=row["title"], body=row["body"], color=row["color"],
             pinned=bool(row["pinned"]), created_at=row["created_at"],
-            updated_at=row["updated_at"], deleted_at=row["deleted_at"], tags=sorted(tags),
+            updated_at=row["updated_at"], deleted_at=row["deleted_at"],
+            remind_at=row["remind_at"], tags=sorted(tags),
         )

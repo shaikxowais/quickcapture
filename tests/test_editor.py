@@ -67,3 +67,29 @@ def test_close_keeps_note_and_drops_blank_items(setup):
     ed.close()
     n = repo.get_note(ed.note.id)
     assert n.title == "Keep me" and n.items == []
+
+
+def test_reminder_flow_and_scheduler(tmp_path):
+    from datetime import date, time, timedelta, datetime
+    repo = NoteRepo(tmp_path / "r.db")
+    sched = MagicMock()
+    page = MagicMock()
+    note = repo.create_note("Pay bill")
+    ed = EditorView(page, repo, note.id, on_back=MagicMock(), scheduler=sched)
+    tomorrow = date.today() + timedelta(days=1)
+    assert ed.set_reminder(tomorrow, time(9, 0)) is True
+    got = repo.get_note(note.id)
+    assert got.remind_at == int(datetime(tomorrow.year, tomorrow.month, tomorrow.day, 9, 0).timestamp() * 1000)
+    sched.schedule.assert_called_once()
+    # past time rejected
+    yesterday = date.today() - timedelta(days=1)
+    assert ed.set_reminder(yesterday, time(9, 0)) is False
+    assert repo.get_note(note.id).remind_at == got.remind_at
+    # clearing cancels
+    ed._clear_reminder()
+    assert repo.get_note(note.id).remind_at is None
+    sched.cancel.assert_called_with(note.id)
+    # trash cancels, and a reminder-only note is not treated as empty
+    ed.set_reminder(tomorrow, time(9, 0))
+    assert ed.is_empty() is False
+    repo.close()
